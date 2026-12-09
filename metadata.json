@@ -1,0 +1,6 @@
+{
+  "name": "History 3 & 4",
+  "description": "Form Three and Form Four History study companion with curriculum chapters, interactive timelines, flashcards, practice quizzes, and synced revision notes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

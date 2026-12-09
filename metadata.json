@@ -1,6 +1,6 @@
 {
-  "name": "History 3 & 4",
-  "description": "Form Three and Form Four History study companion with curriculum chapters, interactive timelines, flashcards, practice quizzes, and synced revision notes.",
+  "name": "Apex Drift",
+  "description": "High-speed arcade car racing game with custom circuits, drift boost physics, garage upgrades, and cloud-synced career records.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

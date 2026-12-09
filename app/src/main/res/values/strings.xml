@@ -1,23 +1,46 @@
 <resources>
-    <string name="app_name">History 3 &amp; 4</string>
-    <string name="nav_study">Study</string>
-    <string name="nav_timeline">Timeline</string>
-    <string name="nav_practice">Practice</string>
-    <string name="nav_notes">Notes</string>
-    <string name="hero_title">Form 3 &amp; 4 History Atlas</string>
-    <string name="hero_subtitle">Master African &amp; Global History, Government, and Exam Essays offline.</string>
-    <string name="search_placeholder">Search chapters, leaders, or eras…</string>
-    <string name="filter_all_forms">All Forms</string>
-    <string name="filter_form_three">Form 3</string>
-    <string name="filter_form_four">Form 4</string>
-    <string name="action_continue_reading">Continue Studying</string>
-    <string name="action_mark_complete">Mark Completed</string>
-    <string name="action_completed">Completed</string>
-    <string name="action_add_note">Add Note</string>
-    <string name="action_start_quiz">Chapter Quiz</string>
-    <string name="action_start_flashcards">Flashcards</string>
-    <string name="empty_notes_title">No revision notes yet</string>
-    <string name="empty_notes_subtitle">Tap the + button or add a note directly while reading any Form 3 or Form 4 chapter.</string>
-    <string name="empty_search_title">No matching chapters</string>
-    <string name="empty_search_subtitle">Try searching for a different historical leader, treaty, or government topic.</string>
+    <string name="app_name">Apex Drift</string>
+    <string name="nav_race">Race</string>
+    <string name="nav_garage">Garage</string>
+    <string name="nav_career">Career</string>
+
+    <string name="hub_hero_badge">NIGHT CIRCUIT SERIES</string>
+    <string name="hub_hero_title">APEX DRIFT</string>
+    <string name="hub_hero_subtitle">Master hairpin drifts, chain nitro boosts, and dominate three floodlit circuits.</string>
+    <string name="action_start_race">START RACE</string>
+    <string name="action_quick_race">QUICK RACE</string>
+    <string name="action_controls">Controls</string>
+
+    <string name="section_select_mode">Race Mode</string>
+    <string name="section_select_circuit">Select Circuit</string>
+    <string name="section_active_machine">Active Machine</string>
+
+    <string name="garage_title">Pit Garage</string>
+    <string name="garage_subtitle">Tune powertrains, equip custom liveries, and unlock apex machines.</string>
+    <string name="action_equip">EQUIP CAR</string>
+    <string name="action_equipped">EQUIPPED</string>
+    <string name="action_unlock_car">UNLOCK</string>
+    <string name="action_upgrade">UPGRADE</string>
+    <string name="label_maxed">MAXED</string>
+
+    <string name="career_title">Career &amp; Records</string>
+    <string name="career_subtitle">Track records, podium trophies, and telemetry logs.</string>
+    <string name="empty_records_title">No races logged yet</string>
+    <string name="empty_records_subtitle">Hit the circuit to set your first lap record and earn credits for upgrades.</string>
+
+    <string name="race_paused">RACE PAUSED</string>
+    <string name="action_resume">RESUME</string>
+    <string name="action_restart">RESTART</string>
+    <string name="action_quit_race">EXIT TO PITS</string>
+    <string name="race_finished">CHECKERED FLAG</string>
+    <string name="race_crash_title">TIME UP</string>
+    <string name="label_new_record">NEW TRACK RECORD</string>
+
+    <string name="controls_title">Steering &amp; Assist</string>
+    <string name="controls_buttons_title">Arcade Pedals</string>
+    <string name="controls_buttons_desc">Dedicated left and right steering pads with nitro and drift buttons.</string>
+    <string name="controls_drag_title">Touch Drag</string>
+    <string name="controls_drag_desc">Slide your thumb anywhere across the track to steer smoothly.</string>
+    <string name="controls_auto_accel">Auto-Throttle</string>
+    <string name="controls_auto_accel_desc">Automatically hold full throttle so you can focus on lines, drifting, and nitro.</string>
 </resources>

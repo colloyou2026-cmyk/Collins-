@@ -7,16 +7,15 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [
-        ChapterProgressEntity::class,
-        FlashcardMasteryEntity::class,
-        QuizAttemptEntity::class,
-        StudyNoteEntity::class
+        PlayerProfileEntity::class,
+        CarOwnershipEntity::class,
+        RaceRecordEntity::class
     ],
     version = 1,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
-    abstract fun studyDao(): StudyDao
+    abstract fun racingDao(): RacingDao
 
     companion object {
         @Volatile
@@ -27,7 +26,7 @@ abstract class AppDatabase : RoomDatabase() {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "history_study_db"
+                    "apex_drift_db"
                 ).build().also { INSTANCE = it }
             }
         }

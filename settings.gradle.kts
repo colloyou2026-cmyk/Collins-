@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "History 3 & 4"
+rootProject.name = "Apex Drift"
 
 include(":app")

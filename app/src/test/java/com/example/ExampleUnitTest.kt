@@ -1,139 +1,115 @@
 package com.example
 
-import com.example.data.HistoryCatalog
-import com.example.data.StudyRepository
-import com.example.data.local.ChapterProgressEntity
-import com.example.data.local.FlashcardMasteryEntity
-import com.example.data.local.QuizAttemptEntity
-import com.example.data.local.StudyDao
-import com.example.data.local.StudyNoteEntity
-import com.example.model.FormLevel
-import com.example.ui.StudyViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.example.data.RacingCatalog
+import com.example.data.RacingRepository
+import com.example.data.local.CarOwnershipEntity
+import com.example.data.local.PlayerProfileEntity
+import com.example.data.local.RaceRecordEntity
+import com.example.data.local.RacingDao
+import com.example.game.RaceEngine
+import com.example.game.RaceInput
+import com.example.game.RacePhase
+import com.example.model.CarGarageState
+import com.example.model.RaceMode
+import com.example.model.UpgradeStat
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 
-private class FakeStudyDao : StudyDao {
-    private val progress = MutableStateFlow<List<ChapterProgressEntity>>(emptyList())
-    private val mastery = MutableStateFlow<List<FlashcardMasteryEntity>>(emptyList())
-    private val attempts = MutableStateFlow<List<QuizAttemptEntity>>(emptyList())
-    private val notes = MutableStateFlow<List<StudyNoteEntity>>(emptyList())
-    private var nextId = 1L
+private class FakeRacingDao : RacingDao {
+    private val profile = MutableStateFlow<PlayerProfileEntity?>(null)
+    private val cars = MutableStateFlow<List<CarOwnershipEntity>>(emptyList())
+    private val records = MutableStateFlow<List<RaceRecordEntity>>(emptyList())
+    private var nextRecordId = 1L
 
-    override fun observeAllChapterProgress(): Flow<List<ChapterProgressEntity>> = progress
-    override suspend fun getChapterProgress(chapterId: String): ChapterProgressEntity? =
-        progress.value.find { it.chapterId == chapterId }
-
-    override suspend fun upsertChapterProgress(progress: ChapterProgressEntity) {
-        val current = this.progress.value.filterNot { it.chapterId == progress.chapterId }
-        this.progress.value = current + progress
+    override fun observeProfile(): Flow<PlayerProfileEntity?> = profile
+    override suspend fun getProfileOnce(): PlayerProfileEntity? = profile.value
+    override suspend fun upsertProfile(profile: PlayerProfileEntity) {
+        this.profile.value = profile
     }
 
-    override fun observeAllFlashcardMastery(): Flow<List<FlashcardMasteryEntity>> = mastery
-    override suspend fun getFlashcardMastery(cardId: String): FlashcardMasteryEntity? =
-        mastery.value.find { it.cardId == cardId }
+    override fun observeCarOwnership(): Flow<List<CarOwnershipEntity>> = cars
+    override suspend fun getCarOwnershipOnce(carId: String): CarOwnershipEntity? =
+        cars.value.find { it.carId == carId }
 
-    override suspend fun upsertFlashcardMastery(mastery: FlashcardMasteryEntity) {
-        val current = this.mastery.value.filterNot { it.cardId == mastery.cardId }
-        this.mastery.value = current + mastery
+    override suspend fun upsertCarOwnership(car: CarOwnershipEntity) {
+        cars.value = cars.value.filterNot { it.carId == car.carId } + car
     }
 
-    override fun observeQuizAttempts(): Flow<List<QuizAttemptEntity>> = attempts
-    override suspend fun insertQuizAttempt(attempt: QuizAttemptEntity) {
-        val withId = if (attempt.id == 0L) attempt.copy(id = nextId++) else attempt
-        attempts.value = listOf(withId) + attempts.value
+    override suspend fun insertAllCarOwnershipIfAbsent(cars: List<CarOwnershipEntity>) {
+        val existingIds = this.cars.value.map { it.carId }.toSet()
+        this.cars.value = this.cars.value + cars.filterNot { it.carId in existingIds }
     }
 
-    override suspend fun deleteQuizAttempt(id: Long) {
-        attempts.value = attempts.value.filterNot { it.id == id }
-    }
+    override fun observeRecentRecords(): Flow<List<RaceRecordEntity>> = records
+    override suspend fun getBestFinishTimeForTrack(trackId: String): Long? =
+        records.value.filter { it.trackId == trackId && it.finishTimeMs > 0 }
+            .minOfOrNull { it.finishTimeMs }
 
-    override fun observeStudyNotes(): Flow<List<StudyNoteEntity>> = notes
-    override suspend fun upsertStudyNote(note: StudyNoteEntity) {
-        val withId = if (note.id == 0L) note.copy(id = nextId++) else note
-        val current = notes.value.filterNot { it.id == withId.id }
-        notes.value = listOf(withId) + current
-    }
-
-    override suspend fun deleteStudyNote(id: Long) {
-        notes.value = notes.value.filterNot { it.id == id }
+    override suspend fun insertRaceRecord(record: RaceRecordEntity) {
+        records.value = listOf(record.copy(id = nextRecordId++)) + records.value
     }
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class ExampleUnitTest {
 
-    private val testDispatcher = StandardTestDispatcher()
+    @Test
+    fun `repository seeds starter car and processes engine upgrade`() = runTest {
+        val dao = FakeRacingDao()
+        val repo = RacingRepository(dao)
+        repo.ensureSeeded()
 
-    @Before
-    fun setup() {
-        Dispatchers.setMain(testDispatcher)
-    }
+        val initialProfile = repo.profile.first()
+        assertEquals(750, initialProfile.credits)
+        assertEquals("vortex_gt", initialProfile.selectedCarId)
 
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
+        val upgraded = repo.upgradeCarStat("vortex_gt", UpgradeStat.ENGINE)
+        assertTrue(upgraded)
+
+        val updatedProfile = repo.profile.first()
+        assertEquals(500, updatedProfile.credits)
+
+        val vortex = repo.garageCars.first().first { it.spec.id == "vortex_gt" }
+        assertEquals(2, vortex.engineLevel)
     }
 
     @Test
-    fun `curriculum covers both Form 3 and Form 4 with valid quiz indices`() {
-        val formThree = HistoryCatalog.getChaptersByForm(FormLevel.FORM_THREE)
-        val formFour = HistoryCatalog.getChaptersByForm(FormLevel.FORM_FOUR)
-        assertEquals(8, formThree.size)
-        assertEquals(8, formFour.size)
+    fun `race engine accelerates after countdown and builds drift score`() {
+        val starter = CarGarageState(
+            spec = RacingCatalog.cars.first(),
+            isUnlocked = true,
+            engineLevel = 1,
+            nitroLevel = 1,
+            handlingLevel = 1,
+            selectedPaintIndex = 0
+        )
+        val engine = RaceEngine(
+            track = RacingCatalog.tracks.first(),
+            mode = RaceMode.GRAND_PRIX,
+            playerCar = starter,
+            autoThrottle = true
+        )
 
-        HistoryCatalog.allQuizzes.forEach { q ->
-            assertTrue("Question ${q.id} must have 4 options", q.options.size == 4)
-            assertTrue("Question ${q.id} correctIndex out of bounds", q.correctIndex in q.options.indices)
-            assertNotNull("Question ${q.id} chapter must exist", HistoryCatalog.getChapterById(q.chapterId))
+        // Advance past 3.2s countdown
+        repeat(80) {
+            engine.step(0.05f, RaceInput())
+        }
+        assertEquals(RacePhase.RACING, engine.snapshotHudState().phase)
+
+        // Accelerate and drift right
+        repeat(60) {
+            engine.step(0.03f, RaceInput(steerInput = 1f, throttleHeld = true, brakeOrDriftHeld = false))
+        }
+        repeat(45) {
+            engine.step(0.03f, RaceInput(steerInput = 1f, throttleHeld = true, brakeOrDriftHeld = true))
         }
 
-        val sortedYears = HistoryCatalog.allTimelineEvents.map { it.sortYear }
-        assertEquals(sortedYears.sorted(), sortedYears)
-    }
-
-    @Test
-    fun `viewModel quiz and notes lifecycle persists via repository`() = runTest {
-        val dao = FakeStudyDao()
-        val repository = StudyRepository(dao)
-        val viewModel = StudyViewModel(repository)
-
-        val chapter = HistoryCatalog.allChapters.first()
-        viewModel.toggleChapterCompleted(chapter.id)
-        viewModel.saveStudyNote(chapter = chapter, title = "Scramble Motives", content = "Economic, Strategic, Political")
-        advanceUntilIdle()
-
-        assertTrue(repository.chapterProgress.first().first().isCompleted)
-        assertEquals(1, repository.studyNotes.first().size)
-
-        viewModel.startQuiz(chapterId = chapter.id)
-        val session = viewModel.activeQuiz.value
-        assertNotNull(session)
-        val total = session!!.questions.size
-        repeat(total) {
-            val current = viewModel.activeQuiz.value!!
-            val q = current.questions[current.currentIndex]
-            viewModel.selectQuizOption(q.correctIndex)
-            viewModel.submitQuizAnswer()
-            viewModel.nextQuizQuestion()
-        }
-        advanceUntilIdle()
-
-        assertTrue(viewModel.activeQuiz.value?.isFinished == true)
-        assertEquals(total, viewModel.activeQuiz.value?.correctCount)
-        assertEquals(1, repository.quizAttempts.first().size)
+        val hud = engine.snapshotHudState()
+        assertTrue("Car should accelerate above 100 km/h, was ${hud.speedKmh}", hud.speedKmh > 100)
+        assertTrue("Drifting should earn drift points, was ${hud.driftScore}", hud.driftScore > 0)
     }
 }
